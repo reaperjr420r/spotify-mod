@@ -1,0 +1,9 @@
+BLEAKTIFY
+
+1. Install Spotify from spotify.com (not the Microsoft Store).
+2. Right-click this zip, choose Extract All, and open the folder.
+3. Double-click Install.bat and press Install.
+4. From now on, open Spotify with the Bleaktify shortcut.
+
+Everything else is inside Spotify, on the Mods page.
+Unofficial mod, not affiliated with Spotify.

@@ -586,24 +586,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
   function splash() {
     const el = document.createElement("div");
     el.id = "smod-splash";
-    const letters = [..."Bleaktify"].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
-    const bars = [0, 1, 2, 3, 4].map((i) => `<u style="--i:${i}"></u>`).join("");
-    const a = s.accent, a2 = s.accent2 || a;
+    // Unicode blackletter, so no font has to be downloaded.
+    const letters = [..."𝔅𝔩𝔢𝔞𝔨𝔱𝔦𝔣𝔶"].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
+    const bat = "M32 14l-3-6-1 7c-6-9-16-11-28-7 8 2 11 7 11 13 4-3 8-3 11 1 3-2 6 0 10 8 4-8 7-10 10-8 3-4 7-4 11-1 0-6 3-11 11-13-12-4-22-2-28 7l-1-7z";
+    const bats = Array.from({ length: 18 }, (_, i) => [(i * 41 + 7) % 92, 20 + ((i * 29) % 62), (i % 9) * .17])
+      .map(([x, y, d]) => `<svg viewBox="0 0 64 32" style="left:${x}%;top:${y}%;--d:${d}s;--x:${x < 50 ? -30 : 30}vw"><path d="${bat}"/></svg>`).join("");
+    const embers = Array.from({ length: 36 }, (_, i) => `<b style="left:${(i * 37) % 100}%;--d:${(i % 12) * .22}s;--t:${2 + (i % 5) * .4}s"></b>`).join("");
+    // Spires with pointed tips and lit windows.
+    const spires = [[0, 120], [90, 70], [150, 150], [250, 90], [330, 60], [610, 60], [690, 95], [790, 155], [880, 75], [940, 125]]
+      .map(([x, h]) => `<path fill="#000" d="M${x} 200V${200 - h * .6}L${x + 30} ${200 - h}L${x + 60} ${200 - h * .6}V200z"/><path fill="#d3263a" d="M${x + 25} ${215 - h * .6}q5-12 10 0v16h-10z"/>`).join("");
+    const skyline = `<svg class="city" viewBox="0 0 1000 200" preserveAspectRatio="none">${spires}<rect y="185" width="1000" height="15"/></svg>`;
     // Startup screen removes itself on a timer, so it can't trap the app.
     el.innerHTML = `<style>
-#smod-splash { position: fixed; inset: 0; z-index: 100000; display: grid; place-content: center; justify-items: center; gap: 26px; background: radial-gradient(circle at 50% 60%, ${a}30, transparent 55%), #08070d; -webkit-app-region: no-drag; cursor: pointer; animation: smod-gone .6s 2.2s forwards; }
-#smod-splash div { font: 800 clamp(48px, 9vw, 108px)/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.05em; color: #f3f0ff; }
-#smod-splash i { display: inline-block; font-style: normal; animation: smod-fog .8s calc(var(--i) * 70ms) both; }
-#smod-splash p { display: flex; gap: 6px; height: 34px; align-items: flex-end; margin: 0; }
-#smod-splash u { width: 6px; height: 100%; border-radius: 9px; background: linear-gradient(${a}, ${a2}); transform-origin: bottom; animation: smod-eq .7s calc(var(--i) * -130ms) infinite alternate ease-in-out; }
-@keyframes smod-fog { from { opacity: 0; filter: blur(18px); transform: translateY(28px); } }
-@keyframes smod-eq { from { transform: scaleY(.15); } }
-@keyframes smod-gone { to { opacity: 0; transform: scale(1.06); visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { #smod-splash i, #smod-splash u { animation: none; } }
-</style><div aria-label="Bleaktify">${letters}</div><p>${bars}</p>`;
+#smod-splash { position: fixed; inset: 0; z-index: 100000; display: grid; place-content: center; justify-items: center; gap: 10px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #3a0610, #0b0306 45%, #000 80%); -webkit-app-region: no-drag; cursor: pointer; animation: smod-gone .8s 3.9s forwards cubic-bezier(.7,0,.3,1); }
+#smod-splash .moon { position: absolute; left: 50%; top: 42%; width: min(46vh, 60vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #d3263a, #6d0715 55%, #2a0208); box-shadow: 0 0 90px #a3001c88; animation: smod-moon 2s both ease-out; }
+#smod-splash .name { position: relative; font: clamp(56px, 11vw, 132px)/1.1 "Cambria Math", "Segoe UI Symbol", serif; color: #eee6e6; text-shadow: 0 0 18px #000, 0 4px 0 #4a000c; white-space: nowrap; animation: smod-shake .4s 1.45s; }
+#smod-splash i { display: inline-block; font-style: normal; animation: smod-rise .9s calc(.4s + var(--i) * 90ms) both, smod-flicker 1.7s calc(1.5s + var(--i) * -310ms) infinite; }
+#smod-splash .line { position: relative; width: min(60vw, 520px); height: 2px; background: linear-gradient(90deg, transparent, #b3001b, transparent); animation: smod-draw 1s .9s both; }
+#smod-splash .line::after { content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 12px; border-radius: 0 0 9px 9px; background: #b3001b; animation: smod-drip 1.3s 1.7s both ease-in; }
+#smod-splash .city { left: 0; bottom: 0; width: 100%; height: 30%; filter: drop-shadow(0 -2px 8px #b3001b66); animation: smod-moon 1.6s .2s both ease-out; transform-origin: bottom; }
+#smod-splash .flash { position: absolute; inset: 0; background: #e9dcff; opacity: 0; pointer-events: none; animation: smod-bolt 3.6s both; }
+#smod-splash b { position: absolute; bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: #ff5a3c; box-shadow: 0 0 8px 2px #c4001f; opacity: 0; animation: smod-ember var(--t) var(--d) both ease-out; }
+#smod-splash svg:not(.city) { position: absolute; width: clamp(40px, 7vw, 90px); fill: #000; filter: drop-shadow(0 0 6px #b3001b); animation: smod-fly 2.4s var(--d) both ease-in; }
+#smod-splash .fog { position: absolute; inset: auto -30% -12% -30%; height: 45%; background: radial-gradient(ellipse at 30% 70%, #b9a8b533, transparent 60%), radial-gradient(ellipse at 72% 80%, #b9a8b52a, transparent 60%); filter: blur(24px); animation: smod-roll 3.6s both linear; }
+@keyframes smod-bolt { 0%, 38%, 44%, 49%, 100% { opacity: 0; } 40% { opacity: .85; } 46% { opacity: .5; } }
+@keyframes smod-ember { 15% { opacity: 1; } to { opacity: 0; transform: translate(30px, -70vh); } }
+@keyframes smod-shake { 25% { translate: -9px 4px; } 50% { translate: 7px -5px; } 75% { translate: -4px 2px; } }
+@keyframes smod-moon { from { opacity: 0; transform: translateY(30vh) scale(.7); } }
+@keyframes smod-rise { from { opacity: 0; filter: blur(16px); transform: translateY(40px) scale(1.4); } }
+@keyframes smod-flicker { 45% { opacity: 1; } 48% { opacity: .35; } 51% { opacity: 1; } }
+@keyframes smod-draw { from { transform: scaleX(0); } }
+@keyframes smod-drip { from { opacity: 0; transform: scaleY(0); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(70px); } }
+@keyframes smod-fly { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -45vh) scale(1.8) rotate(12deg); } }
+@keyframes smod-roll { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+@keyframes smod-gone { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(50% 0 50% 0); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #smod-splash :is(.moon, .fog, .line, .line::after, .name, .city, i) { animation: none; } #smod-splash :is(svg:not(.city), b, .flash) { display: none; } }
+</style><span class="moon"></span>${skyline}${embers}${bats}<div class="name" aria-label="Bleaktify">${letters}</div><div class="line"></div><span class="fog"></span><span class="flash"></span>`;
     el.onclick = () => el.remove();
     document.body.append(el);
-    setTimeout(() => el.remove(), 2900);
+    setTimeout(() => el.remove(), 4800);
   }
 
   // ---------------------------------------------------------------------------
@@ -2654,24 +2675,55 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
   const button = (text, fn, parent) => { const b = el("button", text, parent); b.type = "button"; b.onclick = fn; return b; };
   const input = (placeholder, value = "") => { const i = el("input", ""); i.placeholder = placeholder; i.value = value; i.onkeydown = (e) => e.stopPropagation(); return i; };
 
+  // ---- Song ID: links first, then any attribute, then the data React keeps on the player bar ----
+  const TRACK = /(?:spotify:track:|\/track\/)([A-Za-z0-9]{22})/;
+  function trackIn(value, depth, seen) {
+    if (typeof value === "string") {
+      let text = value;
+      try { text = decodeURIComponent(value); } catch (_) {}
+      return TRACK.exec(text)?.[1] || "";
+    }
+    if (!value || typeof value !== "object" || depth < 1 || value.nodeType || seen.has(value)) return "";
+    seen.add(value);
+    for (const key of Object.keys(value).slice(0, 40)) {
+      if (key.startsWith("_") || key === "children") continue;
+      const found = trackIn(value[key], depth - 1, seen);
+      if (found) return found;
+    }
+    return "";
+  }
+  function findTrack() {
+    const widget = q(`${NP} [data-testid="now-playing-widget-v2"]`) || q(`${NP} [data-testid="now-playing-widget"]`) || q(NP);
+    if (!widget) return "";
+    const nodes = [widget, ...widget.querySelectorAll("*")];
+    for (const node of nodes) {
+      for (const attr of node.attributes || []) {
+        const found = trackIn(attr.value, 0, new Set());
+        if (found) return found;
+      }
+    }
+    for (const node of nodes) {
+      const key = Object.keys(node).find((k) => k.startsWith("__reactFiber$"));
+      for (let fiber = key && node[key], up = 0; fiber && up < 25; fiber = fiber.return, up++) {
+        const found = trackIn(fiber.memoizedProps, 4, new Set());
+        if (found) return found;
+      }
+    }
+    return "";
+  }
+
   // ---- Player ----
   let lastText = "", changedAt = 0;
   function readPlayer() {
     const text = q('[data-testid="playback-position"]')?.textContent || "";
     if (text !== lastText) { if (lastText) changedAt = Date.now(); lastText = text; }
     const secs = text.split(":").reduce((a, p) => a * 60 + Number(p), 0) || 0;
-    const playing = Date.now() - changedAt < 1800;
-    let track = "";
-    for (const a of document.querySelectorAll(`${NP} a[href]`)) {
-      let href = a.getAttribute("href");
-      try { href = decodeURIComponent(href); } catch (_) {}
-      const m = /track[:/]([A-Za-z0-9]{22})/.exec(href);
-      if (m) { track = m[1]; break; }
-    }
+    const playing = Date.now() - changedAt < 1500;
+    const track = findTrack();
     const [title = "", artist = ""] = (q(`${NP} [data-testid="now-playing-widget-v2"]`)?.innerText || "").split("\n").filter(Boolean);
     return { track, title, artist, playing, pos: secs + (playing ? Math.min(1, (Date.now() - changedAt) / 1000) : 0) };
   }
-  setInterval(readPlayer, 250);
+  setInterval(readPlayer, 100);
 
   const toggle = () => q('[data-testid="control-button-playpause"]')?.click();
   function playTrack(id) {
@@ -2680,7 +2732,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     let tries = 0;
     const wait = setInterval(() => {
       const btn = q('[data-testid="action-bar-row"] [data-testid="play-button"]');
-      if (btn && tries > 3) { btn.click(); clearInterval(wait); }
+      if (btn && tries > 3) { btn.click(); clearInterval(wait); holdUntil = Date.now() + 1800; }
       else if (++tries > 20) { clearInterval(wait); msg("Couldn't start the host's song."); }
     }, 250);
   }
@@ -2701,18 +2753,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     }
   }
 
-  let holdUntil = 0;
+  let holdUntil = 0, lag = 0; // lag: one-way network delay in seconds
   function follow(jam) {
     const host = jam.now, mine = readPlayer();
     if (!host || Date.now() < holdUntil) return;
-    const target = host.pos + (host.playing ? jam.age : 0);
+    const target = host.pos + (host.playing ? jam.age + lag : 0);
     if (host.track !== mine.track) {
       if (!host.playing) return;
       playTrack(host.track); holdUntil = Date.now() + 7000;
     } else if (host.playing !== mine.playing) {
       toggle(); holdUntil = Date.now() + 3000;
-    } else if (Math.abs(mine.pos - target) > 2.5) {
-      seek(target); holdUntil = Date.now() + 4000;
+    } else if (Math.abs(mine.pos - target) > 1.2) {
+      seek(target + 0.3); // covers the time a seek takes holdUntil = Date.now() + 4000;
     }
   }
 
@@ -2782,6 +2834,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     button("Add friend", async () => { const d2 = await call("add", { id: code.value.trim() }); if (d2) { code.value = ""; msg("Request sent."); } });
     const person = (name, status) => {
       const row = el("div", ""); row.className = "row";
+      const badge = el("span", [...name.replace(/^[●○] /, "")][0] || "?", row); badge.className = "avatar";
       const who = el("div", name, row); who.className = "who";
       el("small", status, who);
       return row;
@@ -2809,7 +2862,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     if (me.tokens[me.host]) {
       let now = readPlayer(), secret = false;
       try { secret = !!JSON.parse(localStorage.getItem("spotify-mod-settings")).incognito; } catch (_) {}
+      const sent = Date.now();
       const d = await call("sync", { now: secret ? null : now });
+      lag = Math.min(1.5, (Date.now() - sent) / 2000);
       if (d) {
         draw(d);
         tabBtn.textContent = d.requests.length ? `Friends (${d.requests.length})` : "Friends";
@@ -2818,8 +2873,65 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
         if (d.jam?.isHost && secret) msg("Private session is on, so guests can't follow you.");
       }
     }
-    setTimeout(loop, 1500);
+    setTimeout(loop, 700);
   }
   draw(null);
   loop();
+})();
+
+// ---------------------------------------------------------------------------
+// Gothic interface: one visual system over every Bleaktify screen.
+// ---------------------------------------------------------------------------
+(function () {
+  "use strict";
+  if (typeof document === "undefined" || (typeof module === "object" && module.exports)) return;
+  const css = document.createElement("style");
+  css.id = "smod-goth";
+  css.textContent = `
+:root { --g-ink: #0a0608; --g-panel: #140c10; --g-raise: #1e1218; --g-line: #5a1f2c; --g-red: #c8102e; --g-bone: #eee6e6; --g-dim: #a8949a; --g-serif: "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+body #smod-mods { --smod-a: var(--g-red); background: radial-gradient(ellipse at 50% -20%, #5c0a1a88, transparent 60%), linear-gradient(#0c0709fa, #050304fc); color: var(--g-bone); }
+body #smod-mods .wrap { max-width: 1120px; display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 28px; align-content: start; }
+body #smod-mods .wrap > header { grid-column: 1 / -1; border-bottom: 1px solid var(--g-line); padding-bottom: 16px; }
+body #smod-mods .wrap > .tabs { grid-column: 1; grid-row: 2 / span 12; display: flex; flex-direction: column; align-items: stretch; align-self: start; position: sticky; top: 0; gap: 4px; margin: 0; padding: 0; background: none; border: 0; }
+body #smod-mods .wrap > :not(header, .tabs) { grid-column: 2; }
+body #smod-mods h1 { font-size: 0; } body #smod-mods h1::after { content: "𝔅𝔩𝔢𝔞𝔨𝔱𝔦𝔣𝔶"; font: 46px/1.1 "Cambria Math", "Segoe UI Symbol", serif; text-shadow: 0 3px 0 #4a000c, 0 0 24px #c8102e77; }
+body #smod-mods .tab { text-align: left; padding: 12px 16px; border: 0; border-left: 3px solid transparent; border-radius: 0 8px 8px 0; background: none; color: var(--g-dim); font: 600 16px var(--g-serif); }
+body #smod-mods .tab:hover { background: #ffffff0a; color: var(--g-bone); }
+body #smod-mods .tab.is-on { border-left-color: var(--g-red); background: linear-gradient(90deg, #c8102e3d, transparent); color: #fff; }
+body :is(#smod-mods .grid label, #smod-mods .card, #smod-mods .stat, #smod-mods .look-card, [data-pane="friends"] .row) { background: linear-gradient(160deg, var(--g-raise), var(--g-panel)) !important; border: 1px solid #ffffff12 !important; border-radius: 8px !important; box-shadow: inset 0 1px #ffffff0a, 0 8px 22px #0007; }
+body :is(#smod-mods .grid label, #smod-mods .look-card):hover, body #smod-mods .grid label:has(input:checked), body #smod-mods .look-card.is-on { border-color: var(--g-red) !important; box-shadow: 0 0 18px #c8102e40; }
+body #smod-mods .grid input[type=checkbox] { appearance: none; width: 38px; height: 22px; border-radius: 99px; border: 1px solid var(--g-line); background: radial-gradient(circle at 11px 50%, var(--g-dim) 7px, #000 8px); cursor: pointer; }
+body #smod-mods .grid input[type=checkbox]:checked { background: radial-gradient(circle at 27px 50%, #fff 7px, var(--g-red) 8px); border-color: var(--g-red); }
+body :is(#smod .panel, #smod-palette .box, #smod-help .box, #smod-lyrics .box, #smod-news, #smod-update, #smod-toasts .toast, #smod-mini) { background: linear-gradient(170deg, var(--g-raise), var(--g-ink)); color: var(--g-bone); border: 1px solid var(--g-line); border-radius: 10px; box-shadow: 0 0 0 4px #0008, 0 20px 60px #000d, 0 0 30px #c8102e26; }
+body :is(#smod, #smod-mods, #smod-palette, #smod-help, #smod-lyrics, #smod-news, #smod-update) :is(h1, h2, h3, summary), body #smod-zen h1 { font-family: var(--g-serif); letter-spacing: .01em; }
+body :is(#smod-mods, #smod .panel, #smod-help, #smod-news, #smod-update) :is(button:not(.tab, .look-card), select, textarea, input[type=text], input[type=number], input:not([type])) { background: #000a; color: var(--g-bone); border: 1px solid var(--g-line); border-radius: 6px; }
+body :is(#smod-mods, #smod .panel, #smod-lyrics, #smod-news, #smod-update) button:not(.tab):hover { border-color: var(--g-red); box-shadow: 0 0 12px #c8102e55; }
+body :is(#smod, #smod-mods, #smod-palette, #smod-help, #smod-lyrics, #smod-mini, #smod-zen) :focus-visible { outline: 2px solid #ff4d68; outline-offset: 2px; }
+body #smod .open { background: radial-gradient(circle at 35% 30%, #d3263a, #3a0610); border-color: var(--g-red); }
+body #smod-nav { background: linear-gradient(#d3263a, #7a0a1c) !important; color: #fff; font-family: var(--g-serif); }
+body #smod-palette li.is-on { background: linear-gradient(90deg, #c8102e66, transparent); }
+body #smod-lyrics .ln { font-family: var(--g-serif); } body #smod-lyrics .ln.on { color: #fff; text-shadow: 0 0 22px var(--g-red); }
+body #smod-zen { background: #050203; } body #smod-zen .bg { filter: blur(60px) brightness(.3) saturate(.8) sepia(.4) hue-rotate(-40deg); }
+body #smod-zen .art { box-shadow: 0 0 0 10px #000a, 0 0 0 12px var(--g-red), 0 0 90px #c8102e88; }
+[data-pane="friends"] .avatar { flex: none; width: 36px; height: 36px; display: grid; place-content: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d3263a, #2a0208); font: 700 16px var(--g-serif); }
+@media (max-width: 720px) { body #smod-mods .wrap { display: block; } body #smod-mods .wrap > .tabs { flex-direction: row; overflow-x: auto; position: static; } }`;
+  document.head.append(css);
+})();
+
+// Buttons for things that used to mean opening a file.
+(function () {
+  "use strict";
+  if (typeof document === "undefined" || (typeof module === "object" && module.exports)) return;
+  const pane = document.querySelector('#smod-mods [data-pane="tools"]');
+  if (!pane) return;
+  const row = document.createElement("p"), status = document.createElement("small");
+  for (const [label, route] of [["Open floating player", "mini"], ["Repair or uninstall", "setup"]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.onclick = () => fetch(`http://127.0.0.1:47831/${route}`, { method: "POST" }).then((r) => { status.textContent = r.ok ? "Opening..." : "Run Install.bat once to enable this."; },
+      () => { status.textContent = "Run Install.bat once to enable this."; });
+    row.append(b, " ");
+  }
+  row.append(status);
+  pane.prepend(row);
 })();

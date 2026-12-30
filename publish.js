@@ -63,7 +63,7 @@ async function main() {
   if (!(await ask(`\nPublish version ${pkg.version} to everyone? (y/n) `))) return;
   run("git", "commit", "--allow-empty", "-m", `Version ${pkg.version}`);
   run("git", "push", "-u", "origin", "main");
-  console.log(`\nSent. Check it here in a few minutes: https://github.com/${repo}/actions`);
+  console.log(`\nSent. Check it here in a few minutes: https://github.com/${repo}/actions\nThen share this download: https://github.com/${repo}/releases/latest/download/Bleaktify-Setup.exe`);
 }
 
 main().catch((e) => { console.error(`\nStopped: ${e.message}`); process.exitCode = 1; });

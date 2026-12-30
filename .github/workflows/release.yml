@@ -20,4 +20,12 @@ jobs:
           V="v$(node -p "require('./package.json').version")"
           if gh release view "$V" >/dev/null 2>&1; then echo "$V already released"; exit 0; fi
           git archive --format=zip --prefix=spotify-mod/ -o spotify-mod.zip HEAD
-          gh release create "$V" spotify-mod.zip --title "$V" --generate-notes --target "$GITHUB_SHA"
+          git archive --format=zip --prefix=Bleaktify/ -o Bleaktify.zip HEAD START-HERE.txt Install.bat MiniPlayer.bat MiniPlayer.ps1 custom.css package.json patch-spotify.js watch-and-repatch.js launch.js mod.js lib installer jam node_modules
+          sudo apt-get update && sudo apt-get install -y nsis
+          mkdir stage && unzip -q Bleaktify.zip -d stage
+          N=$(node -v)
+          curl -fsSL "https://nodejs.org/dist/$N/win-x64/node.exe" -o stage/node.exe
+          SUM=$(curl -fsSL "https://nodejs.org/dist/$N/SHASUMS256.txt" | awk '$2=="win-x64/node.exe"{print $1}')
+          echo "$SUM  stage/node.exe" | sha256sum -c -
+          makensis -V2 setup.nsi
+          gh release create "$V" spotify-mod.zip Bleaktify-Setup.exe --title "$V" --generate-notes --target "$GITHUB_SHA"

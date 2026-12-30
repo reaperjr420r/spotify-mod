@@ -1,7 +1,16 @@
 @echo off
 cd /d "%~dp0"
-where node >nul 2>nul || (echo Node.js is required. Get the LTS from https://nodejs.org then run this again. & pause & exit /b 1)
-if not exist node_modules\adm-zip (call npm install --omit=dev --no-audit --no-fund || (pause & exit /b 1))
+set "NODE=node"
+where node >nul 2>nul && goto run
+set "NODE=%ProgramFiles%\nodejs\node.exe"
+if exist "%NODE%" goto run
+echo Installing Node.js, which Bleaktify needs...
+winget install -e --id OpenJS.NodeJS.LTS
+if exist "%NODE%" goto run
+echo Please install Node.js from https://nodejs.org and then run this again.
+pause
+exit /b 1
+:run
 echo Keep this window open while you use the installer.
-node installer\server.js
+"%NODE%" installer\server.js
 if errorlevel 1 pause

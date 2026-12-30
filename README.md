@@ -198,3 +198,7 @@ The host clicks **Start a jam**, then **Copy invite link**. Friends paste it and
 The server runs on the host's PC inside the background updater, reached through a Cloudflare quick tunnel
 (`cloudflared` is downloaded on first use). It stays up until that PC restarts or the updater stops. After a
 restart the link changes, so send a new one. Friend lists are kept per host. No audio is shared.
+
+## Updating on open
+
+Open Spotify with the **Bleaktify** shortcut (desktop or Start menu). It installs any new release first, then starts Spotify. Opening Spotify directly skips this check.

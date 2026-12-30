@@ -18,6 +18,15 @@ const HOME = core.modHome();
 const STARTUP = path.join(APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "SpotifyMod.vbs");
 const MAX_BODY = 1e4;
 
+// Desktop and Start menu shortcuts that update before opening Spotify.
+const SHORTCUTS = `$s=New-Object -ComObject WScript.Shell; foreach($d in 'Desktop','Programs'){$p=Join-Path ([Environment]::GetFolderPath($d)) 'Bleaktify.lnk';
+if($env:BL_REMOVE){Remove-Item $p -ErrorAction SilentlyContinue}else{$l=$s.CreateShortcut($p); $l.TargetPath=$env:BL_NODE; $l.Arguments='"'+$env:BL_SCRIPT+'"'; $l.IconLocation=$env:BL_ICON; $l.Save()}}`;
+const shortcuts = (dir, remove) => new Promise((done) => {
+  if (process.platform !== "win32") return done();
+  execFile("powershell", ["-NoProfile", "-Command", SHORTCUTS], { windowsHide: true, env: { ...process.env,
+    BL_NODE: process.execPath, BL_SCRIPT: path.join(HOME, "launch.js"), BL_ICON: path.join(dir, "Spotify.exe"), BL_REMOVE: remove ? "1" : "" } }, () => done());
+});
+
 const readConfig = () => {
   try { return JSON.parse(fs.readFileSync(path.join(HOME, "config.json"), "utf8")); }
   catch (_) { return null; }
@@ -49,7 +58,8 @@ async function install(o) {
 
   fs.rmSync(STARTUP, { force: true });
   const token = crypto.randomBytes(8).toString("hex");
-  fs.writeFileSync(path.join(HOME, "config.json"), JSON.stringify({ dir, token, watch: !!o.watch }));
+  fs.writeFileSync(path.join(HOME, "config.json"), JSON.stringify({ dir, token, watch: !!o.watch, perf: !!o.perf }));
+  await shortcuts(dir);
 
   if (o.watch) {
     const watch = [path.join(HOME, "watch-and-repatch.js"), ...args, "--token", token];
@@ -69,6 +79,7 @@ async function restore(o) {
   const dir = findInstall(o.path || readConfig()?.dir);
   fs.rmSync(path.join(HOME, "config.json"), { force: true }); // stops the watcher
   fs.rmSync(STARTUP, { force: true });
+  await shortcuts(dir, true);
   // Already stock (e.g. Spotify updated): copying the backup would downgrade it.
   if (!isPatched(dir)) return { log: "Spotify is already stock.", dir };
   core.copyRuntime(HOME, SRC);

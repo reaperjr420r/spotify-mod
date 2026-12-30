@@ -101,10 +101,17 @@ function run(argv = process.argv.slice(2)) {
 
   // Lets the button inside Spotify ask for a check. Local only, and only for Spotify's own page.
   const server = require("http").createServer((req, res) => {
-    if (req.headers.origin !== "https://xpui.app.spotify.com" || !["/update", "/jam"].includes(req.url)) { res.writeHead(403); return res.end(); }
+    if (req.headers.origin !== "https://xpui.app.spotify.com" || !["/update", "/jam", "/mini", "/setup"].includes(req.url)) { res.writeHead(403); return res.end(); }
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
     res.setHeader("Access-Control-Allow-Private-Network", "true");
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    if (req.url === "/mini" || req.url === "/setup") {
+      const [cmd, a] = req.url === "/mini"
+        ? ["powershell", ["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "MiniPlayer.ps1")]]
+        : [process.execPath, [path.join(__dirname, "installer", "server.js")]];
+      cp.spawn(cmd, a, { detached: true, stdio: "ignore", windowsHide: true }).on("error", (e) => warn(e.message)).unref();
+      return res.end("{}");
+    }
     if (req.url === "/jam") {
       return Promise.resolve().then(() => require("./jam/host")()).then((link) => res.end(JSON.stringify({ link })),
         (e) => res.end(JSON.stringify({ error: e.message })));
