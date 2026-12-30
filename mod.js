@@ -1,4 +1,12 @@
 // Runs inside Spotify. Theme settings panel: palette button bottom-right, or Ctrl+Shift+M.
+
+// WHAT'S NEW: edit these lines before publishing. Users see the popup once each time they change.
+const WHATS_NEW = [
+  "Nutter mode: pink goth chaos, on the Mods page.",
+  "Starry night and Dribbblish layout.",
+  "Mini disc with skip buttons, top right.",
+  "Updates now install and restart Spotify by themselves.",
+];
 // Command palette: Ctrl+K. Mods page: the Mods button beside the search bar.
 (function () {
   "use strict";
@@ -742,6 +750,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     const el = document.createElement("div"); el.id = id; parent.append(el); return el;
   };
   const toasts = layer("smod-toasts");
+
+  function showWhatsNew() {
+    const KEY_NEWS = "smod-news", stamp = JSON.stringify(WHATS_NEW);
+    try { if (!WHATS_NEW.length || localStorage.getItem(KEY_NEWS) === stamp) return; } catch (_) { return; }
+    const box = layer("smod-news");
+    box.innerHTML = `<style>#smod-news { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: #000a; }
+#smod-news > div { width: min(420px, 90vw); max-height: 80vh; overflow: auto; padding: 24px; border-radius: 18px; background: #181721; color: #fff; border: 1px solid #ffffff30; }
+#smod-news li { margin: 8px 0; } #smod-news button { margin-top: 12px; padding: 9px 22px; border: 0; border-radius: 99px; background: #fff; color: #000; font-weight: 700; cursor: pointer; }</style>
+<div role="dialog" aria-modal="true" aria-label="What\u2019s new"><h2>What\u2019s new</h2><ul></ul><button type="button">Got it</button></div>`;
+    for (const line of WHATS_NEW) {
+      const li = document.createElement("li"); li.textContent = line; box.querySelector("ul").append(li);
+    }
+    const ok = box.querySelector("button");
+    ok.addEventListener("click", () => {
+      try { localStorage.setItem(KEY_NEWS, stamp); } catch (_) {}
+      box.remove();
+    });
+    ok.focus();
+  }
+  setTimeout(showWhatsNew, 4000); // after the startup screen
   function toast(msg, opts = {}) {
     const el = document.createElement("div");
     el.className = "toast" + (opts.error ? " bad" : "");
