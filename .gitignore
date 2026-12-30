@@ -2,3 +2,5 @@
 *.tmp
 *.bak
 *.log
+jam/jam-data.json
+jam/cloudflared.exe*

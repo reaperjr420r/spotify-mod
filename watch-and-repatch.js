@@ -101,10 +101,14 @@ function run(argv = process.argv.slice(2)) {
 
   // Lets the button inside Spotify ask for a check. Local only, and only for Spotify's own page.
   const server = require("http").createServer((req, res) => {
-    if (req.headers.origin !== "https://xpui.app.spotify.com" || req.url !== "/update") { res.writeHead(403); return res.end(); }
+    if (req.headers.origin !== "https://xpui.app.spotify.com" || !["/update", "/jam"].includes(req.url)) { res.writeHead(403); return res.end(); }
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
     res.setHeader("Access-Control-Allow-Private-Network", "true");
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    if (req.url === "/jam") {
+      return Promise.resolve().then(() => require("./jam/host")()).then((link) => res.end(JSON.stringify({ link })),
+        (e) => res.end(JSON.stringify({ error: e.message })));
+    }
     requestUpdate().then((version) => res.end(JSON.stringify({ version })),
       (e) => res.end(JSON.stringify({ error: e.message })));
   });

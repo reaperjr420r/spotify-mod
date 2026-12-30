@@ -189,3 +189,12 @@ Set `"updateRepo": "you/your-repo"` in `package.json` before sharing. To publish
 zip the `spotify-mod` folder as `spotify-mod.zip`, and attach it to a GitHub release tagged `v<version>`.
 With `updateRepo` set, the installer always turns on the background watcher, which delivers updates to every file except `custom.css`.
 Run the mini player from `%APPDATA%\SpotifyMod` to get its updates. Set `updateRepo` to `""` to turn it off.
+
+## Jam (friends and listen together)
+
+Everyone runs `Install.bat`, then opens **Mods > Friends** (`Ctrl+Shift+J`) and picks a name.
+The host clicks **Start a jam**, then **Copy invite link**. Friends paste it and click **Join**.
+
+The server runs on the host's PC inside the background updater, reached through a Cloudflare quick tunnel
+(`cloudflared` is downloaded on first use). It stays up until that PC restarts or the updater stops. After a
+restart the link changes, so send a new one. Friend lists are kept per host. No audio is shared.

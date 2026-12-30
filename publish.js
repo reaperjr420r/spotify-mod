@@ -32,6 +32,7 @@ async function main() {
     if (!(await ask(`Create a PUBLIC repository ${repo}? Anyone can see these files. (y/n) `))) return;
     run("gh", "repo", "create", repo, "--public");
   }
+  const before = pkg.version;
   // Keep raising the version until it is one that hasn't been released.
   while (exists && read("gh", "release", "view", `v${pkg.version}`, "--repo", repo) !== null) {
     const [a, b, c] = pkg.version.split(".").map(Number);
@@ -51,6 +52,13 @@ async function main() {
   }
 
   run("git", "add", "-A");
+  if (exists && pkg.version !== before && read("git", "diff", "--cached", "--name-only") === "package.json") {
+    pkg.version = before;
+    fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+    run("git", "reset", "-q");
+    console.log(`\nNothing to publish: the files in ${process.cwd()} match GitHub.\nCopy your new files into this folder (or run Publish.bat from the new one).`);
+    return;
+  }
   console.log("\nChanges to upload:\n" + (read("git", "status", "--short") || "(none)"));
   if (!(await ask(`\nPublish version ${pkg.version} to everyone? (y/n) `))) return;
   run("git", "commit", "--allow-empty", "-m", `Version ${pkg.version}`);

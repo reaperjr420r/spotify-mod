@@ -39,7 +39,7 @@ async function install(o) {
   const dir = findInstall(o.path);
   core.copyRuntime(HOME, SRC);
   // Updates are delivered by the watcher, so it must run when auto-update is on.
-  if (JSON.parse(fs.readFileSync(path.join(HOME, "package.json"), "utf8")).updateRepo) o.watch = true;
+  o.watch = true; // hosting a jam also runs in the watcher
   // Removing the config tells any older watcher to quit before we patch.
   fs.rmSync(path.join(HOME, "config.json"), { force: true });
 

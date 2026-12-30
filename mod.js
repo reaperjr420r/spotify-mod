@@ -2,6 +2,7 @@
 
 // WHAT'S NEW: edit these lines before publishing. Users see the popup once each time they change.
 const WHATS_NEW = [
+  "Jam: add friends and listen together (Mods page > Friends, or Ctrl+Shift+J).",
   "New mods: Hide library, Bigger text, Retro screen and Rainbow bar.",
   "Lighter background updater.",
   "Check for updates button in the library panel.",
@@ -1165,6 +1166,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
   <button type="button" class="tab" data-tab="looks" role="tab">Looks</button>
   <button type="button" class="tab" data-tab="tools" role="tab">Tools</button>
   <button type="button" class="tab" data-tab="stats" role="tab">Stats</button>
+  <button type="button" class="tab" data-tab="friends" role="tab">Friends</button>
 </nav>
 <p class="note" role="status"></p>
 <section class="pane" data-pane="mods">
@@ -1192,6 +1194,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     <div class="card wide"><h3>Backup &amp; data</h3><p><b>Copy settings</b> saves your look and options. <b>Export everything</b> adds saved songs, hidden songs, history, stats and listening minutes in one JSON backup (wallpaper isn't included). Song lists use one <b>Title — Artist</b> per line in the box below.</p><div class="tools"><button type="button" data-x="export">Copy settings</button><button type="button" data-x="exportall">Export everything</button><button type="button" data-x="import">Apply pasted backup</button><button type="button" data-x="songsout">Export songs</button><button type="button" data-x="songsin">Import songs</button><button type="button" data-x="undo">Undo</button><button type="button" data-x="wipe">Clear local data</button></div><textarea data-x="backup" rows="3" aria-label="Backup or song list"></textarea></div>
   </div>
 </section>
+<section class="pane" data-pane="friends" hidden></section>
 <section class="pane" data-pane="stats" hidden>
   <div class="stats-grid">
     <div class="stat"><b data-x="statmin">0</b><span>minutes today</span></div>
@@ -1488,6 +1491,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     say(""); page_.hidden = false;
   }
   open_.addEventListener("click", () => show());
+  document.addEventListener("smod-friends", () => show("friends"));
 
   const say = (text) => (page_.querySelector(".note").textContent = text);
 
@@ -2619,4 +2623,203 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     writeJson(SEEN, true);
     setTimeout(() => toast("Tip: Ctrl+K runs commands, Ctrl+Shift+M opens settings", { ms: 6000 }), 3200);
   }
+})();
+
+// ---------------------------------------------------------------------------
+// Friends tab: friends list and listen-together (the host's PC runs jam/host.js). Ctrl+Shift+J.
+// ---------------------------------------------------------------------------
+(function () {
+  "use strict";
+  if (typeof document === "undefined" || (typeof module === "object" && module.exports)) return;
+  const STORE = "bleaktify-jam", NP = '[data-testid="now-playing-bar"]';
+  const q = (sel) => document.querySelector(sel);
+  let me = {};
+  try { me = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (_) {}
+  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(me)); } catch (_) {} };
+
+  const root = q('[data-pane="friends"]');
+  if (!root) return;
+  root.innerHTML = `<style>
+[data-pane="friends"] :is(.row, .add) { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+[data-pane="friends"] .row { padding: 8px 12px; border-radius: 10px; background: #ffffff10; }
+[data-pane="friends"] .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-pane="friends"] .who small { display: block; opacity: .65; }
+[data-pane="friends"] :is(button, input) { font: inherit; color: inherit; background: #ffffff18; border: 1px solid #fff3; border-radius: 8px; padding: 6px 10px; }
+[data-pane="friends"] button { cursor: pointer; }
+</style><div data-j="body"></div><p data-j="msg" role="status"></p>`;
+  const body = root.querySelector('[data-j="body"]');
+  const msg = (t) => { root.querySelector('[data-j="msg"]').textContent = t || ""; };
+  const tabBtn = q('[data-tab="friends"]');
+  const el = (tag, text, parent = body) => { const n = document.createElement(tag); n.textContent = text; parent.append(n); return n; };
+  const button = (text, fn, parent) => { const b = el("button", text, parent); b.type = "button"; b.onclick = fn; return b; };
+  const input = (placeholder, value = "") => { const i = el("input", ""); i.placeholder = placeholder; i.value = value; i.onkeydown = (e) => e.stopPropagation(); return i; };
+
+  // ---- Player ----
+  let lastText = "", changedAt = 0;
+  function readPlayer() {
+    const text = q('[data-testid="playback-position"]')?.textContent || "";
+    if (text !== lastText) { if (lastText) changedAt = Date.now(); lastText = text; }
+    const secs = text.split(":").reduce((a, p) => a * 60 + Number(p), 0) || 0;
+    const playing = Date.now() - changedAt < 1800;
+    let track = "";
+    for (const a of document.querySelectorAll(`${NP} a[href]`)) {
+      let href = a.getAttribute("href");
+      try { href = decodeURIComponent(href); } catch (_) {}
+      const m = /track[:/]([A-Za-z0-9]{22})/.exec(href);
+      if (m) { track = m[1]; break; }
+    }
+    const [title = "", artist = ""] = (q(`${NP} [data-testid="now-playing-widget-v2"]`)?.innerText || "").split("\n").filter(Boolean);
+    return { track, title, artist, playing, pos: secs + (playing ? Math.min(1, (Date.now() - changedAt) / 1000) : 0) };
+  }
+  setInterval(readPlayer, 250);
+
+  const toggle = () => q('[data-testid="control-button-playpause"]')?.click();
+  function playTrack(id) {
+    history.pushState({}, "", `/track/${id}`);
+    dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+    let tries = 0;
+    const wait = setInterval(() => {
+      const btn = q('[data-testid="action-bar-row"] [data-testid="play-button"]');
+      if (btn && tries > 3) { btn.click(); clearInterval(wait); }
+      else if (++tries > 20) { clearInterval(wait); msg("Couldn't start the host's song."); }
+    }, 250);
+  }
+  function seek(seconds) {
+    const range = q('[data-testid="playback-progressbar"] input[type="range"]');
+    if (range) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(range, String(Math.round(seconds * 1000)));
+      for (const type of ["input", "change"]) range.dispatchEvent(new Event(type, { bubbles: true }));
+      return;
+    }
+    const bar = q('[data-testid="playback-progressbar"] [data-testid="progress-bar"]');
+    const total = (q('[data-testid="playback-duration"]')?.textContent || "").replace("-", "").split(":").reduce((a, p) => a * 60 + Number(p), 0);
+    if (!bar || !total) return;
+    const r = bar.getBoundingClientRect();
+    const at = { bubbles: true, button: 0, clientX: r.left + r.width * Math.min(1, seconds / total), clientY: r.top + r.height / 2 };
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+      bar.dispatchEvent(new (type[0] === "p" ? PointerEvent : MouseEvent)(type, at));
+    }
+  }
+
+  let holdUntil = 0;
+  function follow(jam) {
+    const host = jam.now, mine = readPlayer();
+    if (!host || Date.now() < holdUntil) return;
+    const target = host.pos + (host.playing ? jam.age : 0);
+    if (host.track !== mine.track) {
+      if (!host.playing) return;
+      playTrack(host.track); holdUntil = Date.now() + 7000;
+    } else if (host.playing !== mine.playing) {
+      toggle(); holdUntil = Date.now() + 3000;
+    } else if (Math.abs(mine.pos - target) > 2.5) {
+      seek(target); holdUntil = Date.now() + 4000;
+    }
+  }
+
+  // ---- Server ----
+  // me = { name, tokens: { host: token }, host: "me" or a friend's invite key, server }
+  const LOCAL = "http://127.0.0.1:8787";
+  me.tokens ||= {};
+  let link = "", note = "";
+  async function call(op, extra = {}) {
+    try {
+      const res = await fetch(me.server, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op, token: me.tokens[me.host], ...extra }), signal: AbortSignal.timeout(5000) });
+      const data = await res.json();
+      if (data.signout) { delete me.tokens[me.host]; keep(); }
+      msg(data.error || note);
+      return data.error ? null : data;
+    } catch (_) { msg(me.host === "me" ? "Press Start a jam to start your server." : "The host is offline. Ask for a new invite link."); return null; }
+  }
+  const act = async (op, extra) => { const d = await call(op, extra); if (d) draw(d); return d; };
+  async function connect(host, server) {
+    me.host = host; me.server = server; keep();
+    if (!me.tokens[host]) {
+      const d = await call("register", { name: me.name });
+      if (!d) return false;
+      me.tokens[host] = d.token; keep();
+    }
+    drawn = "";
+    return true;
+  }
+  async function startJam() {
+    note = ""; msg("Starting your jam. The first time can take a minute...");
+    try {
+      const res = await fetch("http://127.0.0.1:47831/jam", { method: "POST", signal: AbortSignal.timeout(120000) });
+      const data = await res.json();
+      if (!data.link) throw new Error(data.error);
+      link = data.link;
+    } catch (e) { return msg(`Couldn't start the server. Run Install.bat again, then retry. (${e.message})`); }
+    if (await connect("me", LOCAL)) await act("host");
+  }
+  async function joinInvite(text) {
+    const m = /^(https:\/\/[a-z0-9-]+\.trycloudflare\.com)\/?#([0-9a-f]{24})$/.exec(text.trim());
+    if (!m) return msg("Paste the whole invite link.");
+    if (await connect(m[2], m[1])) await act("invite", { invite: m[2] });
+  }
+
+  let drawn = "";
+  function draw(d) {
+    // Only rebuild when something visible changed, so typing isn't interrupted.
+    const key = JSON.stringify([link, me.host, d && { ...d, jam: d.jam && { ...d.jam, age: 0, now: d.jam.now?.track }, friends: d.friends.map((f) => ({ ...f, now: f.now?.track })) }]);
+    if (key === drawn) return;
+    drawn = key;
+    const typed = [...body.querySelectorAll("input")].map((i) => i.value);
+    body.textContent = "";
+    if (!me.name) {
+      el("b", "Pick a name to start");
+      const name = input("Your name");
+      button("Save", () => { me.name = name.value.trim().slice(0, 24); keep(); drawn = ""; draw(null); });
+      return;
+    }
+    const invite = input("Paste a friend's invite link", typed[0]);
+    button("Join", () => joinInvite(invite.value));
+    if (!d?.jam) button("Start a jam", startJam);
+    if (!d) return;
+    if (d.jam?.isHost && link) button("Copy invite link", () => navigator.clipboard.writeText(`${link}#${d.invite}`).then(() => msg("Copied. Send it to your friends."), () => msg(`${link}#${d.invite}`)));
+    el("p", `Your friend code here: ${d.id}`);
+    const code = input("Friend's code", typed[1]);
+    button("Add friend", async () => { const d2 = await call("add", { id: code.value.trim() }); if (d2) { code.value = ""; msg("Request sent."); } });
+    const person = (name, status) => {
+      const row = el("div", ""); row.className = "row";
+      const who = el("div", name, row); who.className = "who";
+      el("small", status, who);
+      return row;
+    };
+    for (const r of d.requests) {
+      const row = person(r.name, "Wants to be friends");
+      button("Accept", () => act("accept", { id: r.id }), row);
+      button("Decline", () => act("decline", { id: r.id }), row);
+    }
+    if (d.jam) {
+      const row = person(d.jam.isHost ? "Your jam" : `${d.jam.hostName}'s jam`, d.jam.members.join(", "));
+      button(d.jam.isHost ? "End jam" : "Leave jam", () => act("leave"), row);
+    }
+    el("h3", `Friends (${d.friends.length})`);
+    if (!d.friends.length) el("p", "No friends yet. Share your friend code or add theirs.");
+    for (const f of [...d.friends].sort((x, y) => y.online - x.online || x.name.localeCompare(y.name))) {
+      const status = !f.online ? "Offline" : f.now?.playing ? `${f.now.title} · ${f.now.artist}` : "Online";
+      const row = person(`${f.online ? "●" : "○"} ${f.name}`, f.hosting ? `Jamming: ${status}` : status);
+      if (f.hosting && d.jam?.host !== f.id) button("Join", () => act("join", { id: f.id }), row);
+      button("Remove", () => act("remove", { id: f.id }), row);
+    }
+  }
+
+  async function loop() {
+    if (me.tokens[me.host]) {
+      let now = readPlayer(), secret = false;
+      try { secret = !!JSON.parse(localStorage.getItem("spotify-mod-settings")).incognito; } catch (_) {}
+      const d = await call("sync", { now: secret ? null : now });
+      if (d) {
+        draw(d);
+        tabBtn.textContent = d.requests.length ? `Friends (${d.requests.length})` : "Friends";
+        if (d.jam && !d.jam.isHost) follow(d.jam);
+        else if (d.jam && !now.track && now.title) msg("Can't read this song's ID, so guests can't follow it.");
+        if (d.jam?.isHost && secret) msg("Private session is on, so guests can't follow you.");
+      }
+    }
+    setTimeout(loop, 1500);
+  }
+  draw(null);
+  loop();
 })();
