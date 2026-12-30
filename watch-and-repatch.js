@@ -62,7 +62,7 @@ function run(argv = process.argv.slice(2)) {
   log(`Checking every ${args.interval}s for Spotify updates that wipe the patch...`);
 
   let lastSignature = signature(spaPath);
-  let changedAt = 0;
+  let changedAt = 1; // non-zero: the bundle still needs a check
   let busy = false;
 
   const stop = (code = 0) => {
@@ -113,7 +113,7 @@ function run(argv = process.argv.slice(2)) {
       changedAt = Date.now();
       return; // give the updater a moment to finish writing
     }
-    if (Date.now() - changedAt < 1500) return;
+    if (!changedAt || Date.now() - changedAt < 1500) return; // nothing changed: skip reading the bundle
     if (!pending && core.isPatched(spaPath)) { changedAt = 0; return; }
 
     busy = true;
@@ -142,7 +142,7 @@ function run(argv = process.argv.slice(2)) {
     } catch (e) {
       if (kills >= 3) reopen();
       warn(`Re-patch failed (${e.message}); will retry on the next check.`);
-      changedAt = 0;
+      changedAt = 1;
     } finally {
       busy = false;
     }

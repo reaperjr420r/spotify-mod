@@ -2,10 +2,8 @@
 
 // WHAT'S NEW: edit these lines before publishing. Users see the popup once each time they change.
 const WHATS_NEW = [
-  "Nutter mode: pink goth chaos, on the Mods page.",
-  "Starry night and Dribbblish layout.",
-  "Mini disc with skip buttons, top right.",
-  "Updates now install and restart Spotify by themselves.",
+  "New mods: Hide library, Bigger text, Retro screen and Rainbow bar.",
+  "Lighter background updater.",
 ];
 // Command palette: Ctrl+K. Mods page: the Mods button beside the search bar.
 (function () {
@@ -57,7 +55,7 @@ const WHATS_NEW = [
     wall: "", skips: "", customCss: "",
     font: "system", visStyle: "bars", visHeight: 26, songFormat: "title-artist",
     previewSkip: 0,
-    focus: false, privacy: false, bleak: false, snow: false, clock: false, starry: false, dribbble: false, mini: false, nutter: false,
+    focus: false, privacy: false, bleak: false, snow: false, clock: false, starry: false, dribbble: false, mini: false, nutter: false, peek: false, bigText: false, crt: false, rainbow: false,
     quiet: false, stats: false, spin: true, slim: false, oled: false, dense: false,
     glow: true, parallax: false, trail: false, confetti: false, reactive: false,
     pauseHidden: false, awake: false, autoNight: false,
@@ -466,6 +464,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     ["privacy", "Privacy blur", "Blurs your library and queue until you point at them."],
     ["bleak", "Bleak mode", "Turns every cover black and white."],
     ["nutter", "Nutter mode", "Pink goth chaos. Overrides your colors and wallpaper."],
+    ["peek", "Hide library", "Tucks the library away until you point at it."],
+    ["bigText", "Bigger text", "Larger song and library text."],
+    ["crt", "Retro screen", "Old-TV scanlines over the app."],
+    ["rainbow", "Rainbow bar", "A rainbow song progress bar."],
     ["mini", "Mini disc", "Spinning record with skip buttons, top right."],
     ["snow", "Snowfall", "Slow snow over the whole app."],
     ["starry", "Starry night", "Night sky with twinkling and shooting stars. Replaces the wallpaper."],
@@ -506,6 +508,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     const side = 'div:has(> nav), div:has(> .LayoutResizer__inline-start)';
     const paint = s.grad ? `linear-gradient(105deg, ${s.accent}, ${s.accent2})` : s.accent;
     let out = `#smod-nav { background: ${paint} !important; color: #0b0a10; } #smod-mods input { accent-color: ${s.accent}; }`;
+    if (on("peek")) out += `div:has(> nav) { max-width: 72px !important; min-width: 72px !important; overflow: hidden; transition: max-width .2s, min-width .2s; } div:has(> nav):is(:hover, :focus-within) { max-width: 340px !important; min-width: 340px !important; }`;
+    if (on("bigText")) out += `[data-testid="tracklist-row"], nav [role="row"], [data-testid="now-playing-widget-v2"] { font-size: 1.12em !important; } [data-testid="tracklist-row"] div, nav [role="row"] span { font-size: inherit !important; }`;
+    if (on("crt")) out += `#root::after, [data-testid="root"]::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99985; background: repeating-linear-gradient(#0000 0 2px, #0004 2px 4px); }`;
+    if (on("rainbow")) out += `[data-testid="playback-progressbar"] { filter: none; --fg-color: #ff4d9d; --is-active-fg-color: #ff4d9d; } [data-testid="playback-progressbar"] [style*="--progress-bar-transform"], [data-testid="progress-bar"] > div > div > div { background: linear-gradient(90deg, #ff4d4d, #ffd93d, #4dff88, #4dc3ff, #c04dff) !important; }`;
     if (on("focus")) out += `:is(${side}) { opacity: .15; transition: opacity .3s; } :is(${side}):hover { opacity: 1; }`;
     if (on("privacy")) out += `:is(${side}) > * { filter: blur(9px); } :is(${side}):hover > * { filter: none; }`;
     if (on("bleak")) out += `main img, nav img, [data-testid="now-playing-bar"] img, #smod-back, #smod-zen .art, #smod-zen .bg { filter: grayscale(1) !important; }`;
@@ -1023,7 +1029,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     }
     let n = 0;
     for (const change of changes) for (const node of change.addedNodes) {
-      if (node.nodeType !== 1 || !node.isConnected || n >= 40) continue;
+      if (n >= 40) break;
+      if (node.nodeType !== 1 || !node.isConnected) continue;
       const found = node.matches(CARDS) ? [node] : node.querySelectorAll(CARDS);
       for (const el of found) {
         if (!el.isConnected || n >= 40) break;
