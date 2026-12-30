@@ -86,14 +86,30 @@ function run(argv = process.argv.slice(2)) {
     if (relaunch) cp.spawn(exe, [], { detached: true, stdio: "ignore" }).on("error", (e) => warn(e.message)).unref();
     relaunch = false;
   };
-  const checkUpdate = () => require("./lib/update").update(__dirname).then((version) => {
-    if (!version) return;
+  const applyUpdate = () => require("./lib/update").update(__dirname).then((version) => {
+    if (!version) return null;
     log(`Updated to ${version} - re-patching...`);
     pending = true;
     kills = 0;
     changedAt = 1;
-  }).catch((e) => warn(`Update check failed: ${e.message}`));
+    return version;
+  });
+  let inflight = null; // one download at a time
+  const requestUpdate = () => (inflight ||= applyUpdate().finally(() => { inflight = null; }));
+  const checkUpdate = () => requestUpdate().catch((e) => warn(`Update check failed: ${e.message}`));
   checkUpdate();
+
+  // Lets the button inside Spotify ask for a check. Local only, and only for Spotify's own page.
+  const server = require("http").createServer((req, res) => {
+    if (req.headers.origin !== "https://xpui.app.spotify.com" || req.url !== "/update") { res.writeHead(403); return res.end(); }
+    res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+    res.setHeader("Access-Control-Allow-Private-Network", "true");
+    if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    requestUpdate().then((version) => res.end(JSON.stringify({ version })),
+      (e) => res.end(JSON.stringify({ error: e.message })));
+  });
+  server.on("error", () => setTimeout(() => server.listen(47831, "127.0.0.1"), 5000));
+  server.listen(47831, "127.0.0.1");
   setInterval(checkUpdate, 5 * 60 * 1000);
   process.on("SIGINT", () => stop(0));
   process.on("SIGTERM", () => stop(0));

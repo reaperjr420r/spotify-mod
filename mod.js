@@ -4,6 +4,7 @@
 const WHATS_NEW = [
   "New mods: Hide library, Bigger text, Retro screen and Rainbow bar.",
   "Lighter background updater.",
+  "Check for updates button in the library panel.",
 ];
 // Command palette: Ctrl+K. Mods page: the Mods button beside the search bar.
 (function () {
@@ -776,6 +777,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     ok.focus();
   }
   setTimeout(showWhatsNew, 4000); // after the startup screen
+
+  // "Check for updates" in the library panel; the background watcher does the work.
+  const updateBtn = document.createElement("button");
+  updateBtn.id = "smod-update";
+  updateBtn.type = "button";
+  updateBtn.textContent = "Check for updates";
+  updateBtn.style.cssText = "margin:8px;padding:8px 12px;border:1px solid #ffffff40;border-radius:99px;background:#0006;color:#fff;cursor:pointer;font-size:12px;flex:none";
+  updateBtn.addEventListener("click", async () => {
+    updateBtn.disabled = true;
+    updateBtn.textContent = "Checking\u2026";
+    let message;
+    try {
+      const reply = await (await fetch("http://127.0.0.1:47831/update", { method: "POST" })).json();
+      message = reply.error ? "Update check failed" : reply.version ? `Installing ${reply.version}, restarting\u2026` : "You\u2019re up to date";
+      if (reply.error) toast(reply.error, { error: true });
+    } catch (_) {
+      message = "Updater isn\u2019t running";
+    }
+    updateBtn.textContent = message;
+    setTimeout(() => { updateBtn.disabled = false; updateBtn.textContent = "Check for updates"; }, 8000);
+  });
+  setInterval(() => {
+    if (updateBtn.isConnected) return;
+    const panel = document.querySelector('[data-testid="root"] nav');
+    if (panel) panel.append(updateBtn);
+  }, 1000);
   function toast(msg, opts = {}) {
     const el = document.createElement("div");
     el.className = "toast" + (opts.error ? " bad" : "");
