@@ -49,7 +49,7 @@
     wall: "", skips: "", customCss: "",
     font: "system", visStyle: "bars", visHeight: 26, songFormat: "title-artist",
     previewSkip: 0,
-    focus: false, privacy: false, bleak: false, snow: false, clock: false, starry: false, dribbble: false, mini: false,
+    focus: false, privacy: false, bleak: false, snow: false, clock: false, starry: false, dribbble: false, mini: false, nutter: false,
     quiet: false, stats: false, spin: true, slim: false, oled: false, dense: false,
     glow: true, parallax: false, trail: false, confetti: false, reactive: false,
     pauseHidden: false, awake: false, autoNight: false,
@@ -344,6 +344,23 @@ ${cover}, ${cover} img { border-radius: 12px !important; box-shadow: 0 8px 22px 
 [data-testid="control-button-playpause"] > span { border-radius: 12px !important; }`;
   }
 
+  function nutterCss(s, BAR) {
+    const tile = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" fill="#ff2fa0" font-size="24"><text x="18" y="40">\u2665</text><text x="98" y="118">\u271d</text><text x="112" y="34" font-size="12">\u2726</text><text x="36" y="132" font-size="14">\u2665</text></svg>');
+    const move = s.anim && !s.lite;
+    return `
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .28; background: url("data:image/svg+xml,${tile}"); }
+h1, h2, [data-testid="entity-title"] { font-family: "Old English Text MT", "UnifrakturMaguntia", Georgia, serif !important; color: #ff7ac6 !important; text-shadow: 0 0 12px #ff2fa0, 3px 3px 0 #000; }
+[data-testid="card-click-handler"], [data-testid="playlist-image"], ${BAR} { border: 2px dashed #ff2fa0 !important; box-shadow: 0 0 18px #ff2fa088 !important; }
+[data-testid="tracklist-row"]:hover { background: repeating-linear-gradient(135deg, #ff2fa040 0 10px, #000 10px 20px) !important; }
+${move ? `@media (prefers-reduced-motion: no-preference) {
+body::before { animation: smod-hearts 12s linear infinite; }
+[data-testid="playlist-image"], [data-testid="control-button-playpause"] { animation: smod-beat 1.2s ease-in-out infinite; }
+[data-testid="card-click-handler"]:hover { animation: smod-shake .4s linear infinite; } }
+@keyframes smod-hearts { to { background-position: 160px 320px; } }
+@keyframes smod-beat { 50% { scale: 1.05; } }
+@keyframes smod-shake { 25% { rotate: -2deg; } 75% { rotate: 2deg; } }` : ""}`;
+  }
+
   function buildThemeCss(s) {
     if (!s.on) return "";
     const a = s.accent, a2 = s.accent2;
@@ -413,6 +430,7 @@ ${s.spin ? "@keyframes smod-spin { to { rotate: 360deg; } }" : ""}
     if (s.starry) out += starryCss(s);
     if (s.dribbble) out += dribbbleCss(s, BAR, LIB, MAIN);
     if (s.lite || s.dribbble) out += `\n${BAR} { backdrop-filter: none !important; }`;
+    if (s.nutter) out += nutterCss(s, BAR);
     if (s.hc) out += `
 :root, .encore-dark-theme, .encore-dark-theme .encore-base-set { --text-base: #ffffff !important; --text-subdued: #d7d7e0 !important; --text-muted: #c4c4d0 !important; }
 ${LIB}, ${MAIN}, ${SIDE}, ${BAR} { border-color: #ffffff59 !important; }
@@ -439,6 +457,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     ["focus", "Focus mode", "Fades the side panels until you point at them."],
     ["privacy", "Privacy blur", "Blurs your library and queue until you point at them."],
     ["bleak", "Bleak mode", "Turns every cover black and white."],
+    ["nutter", "Nutter mode", "Pink goth chaos. Overrides your colors and wallpaper."],
     ["mini", "Mini disc", "Spinning record with skip buttons, top right."],
     ["snow", "Snowfall", "Slow snow over the whole app."],
     ["starry", "Starry night", "Night sky with twinkling and shooting stars. Replaces the wallpaper."],
@@ -529,6 +548,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     if (bossOff) v = { ...v, on: false };
     if (v.on && v.starry) v = { ...v, art: false, parallax: false };
     if (v.on && v.dribbble) v = { ...v, spin: false };
+    if (v.on && v.nutter) v = { ...v, accent: "#ff2fa0", accent2: "#b0136b", grad: true, oled: true, wall: "",
+      art: false, starry: false, reactive: false, materialYou: false, parallax: false };
     if (v.on && v.lite) v = {
       ...v, anim: false, fx: false, splash: false, art: false, glow: false, parallax: false,
       trail: false, confetti: false, snow: false, spin: false, artPulse: false, reactive: false, materialYou: false,
