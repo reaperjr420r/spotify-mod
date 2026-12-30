@@ -32,8 +32,8 @@ async function main() {
     if (!(await ask(`Create a PUBLIC repository ${repo}? Anyone can see these files. (y/n) `))) return;
     run("gh", "repo", "create", repo, "--public");
   }
-  // Raise the version only if this one is already out.
-  if (exists && read("gh", "release", "view", `v${pkg.version}`, "--repo", repo) !== null) {
+  // Keep raising the version until it is one that hasn't been released.
+  while (exists && read("gh", "release", "view", `v${pkg.version}`, "--repo", repo) !== null) {
     const [a, b, c] = pkg.version.split(".").map(Number);
     pkg.version = `${a}.${b}.${c + 1}`;
   }
@@ -45,6 +45,10 @@ async function main() {
   if (!read("git", "config", "user.email")) run("git", "config", "user.email", `${user}@users.noreply.github.com`);
   const url = `https://github.com/${repo}.git`;
   run("git", "remote", read("git", "remote", "get-url", "origin") ? "set-url" : "add", "origin", url);
+  // A freshly unzipped folder has no history: build on what is already on GitHub.
+  if (read("git", "rev-parse", "--verify", "HEAD") === null && read("git", "fetch", "origin", "main") !== null) {
+    run("git", "reset", "origin/main");
+  }
 
   run("git", "add", "-A");
   console.log("\nChanges to upload:\n" + (read("git", "status", "--short") || "(none)"));

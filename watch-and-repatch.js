@@ -71,16 +71,30 @@ function run(argv = process.argv.slice(2)) {
   };
   const timer = setInterval(tick, args.interval * 1000);
 
-  // Check for a new release at startup and every 6 hours.
+  // Check for a new release at startup and every 5 minutes.
   let pending = false;
+  let relaunch = false; // Spotify was open, so reopen it afterwards
+  let kills = 0; // capped, so a failing patch can't close Spotify forever
+  const cp = require("child_process");
+  const exe = path.join(path.dirname(path.dirname(spaPath)), "Spotify.exe");
+  const isRunning = () => {
+    if (process.platform !== "win32") return false;
+    try { return /spotify\.exe/i.test(cp.execFileSync("tasklist", ["/FI", "IMAGENAME eq Spotify.exe"], { encoding: "utf8", windowsHide: true })); }
+    catch (_) { return false; }
+  };
+  const reopen = () => {
+    if (relaunch) cp.spawn(exe, [], { detached: true, stdio: "ignore" }).on("error", (e) => warn(e.message)).unref();
+    relaunch = false;
+  };
   const checkUpdate = () => require("./lib/update").update(__dirname).then((version) => {
     if (!version) return;
     log(`Updated to ${version} - re-patching...`);
     pending = true;
+    kills = 0;
     changedAt = 1;
   }).catch((e) => warn(`Update check failed: ${e.message}`));
   checkUpdate();
-  setInterval(checkUpdate, 6 * 60 * 60 * 1000);
+  setInterval(checkUpdate, 5 * 60 * 1000);
   process.on("SIGINT", () => stop(0));
   process.on("SIGTERM", () => stop(0));
 
@@ -103,6 +117,8 @@ function run(argv = process.argv.slice(2)) {
     if (!pending && core.isPatched(spaPath)) { changedAt = 0; return; }
 
     busy = true;
+    const close = pending && kills < 3 && isRunning();
+    if (close) { relaunch = true; kills++; }
     try {
       log("Detected an unpatched xpui.spa (likely a Spotify update) — re-patching...");
       core.patch({
@@ -111,18 +127,20 @@ function run(argv = process.argv.slice(2)) {
         bgPath: args.bg,
         dim: args.dim,
         noPerf: args["no-perf"],
-        kill: false, // never kill a Spotify the user already relaunched; retry if locked
+        kill: close, // only an update closes Spotify; otherwise retry if locked
         log,
       });
       lastSignature = signature(spaPath);
       changedAt = 0;
       if (pending) {
+        reopen();
         // Restart so the new watcher code takes effect too.
         require("child_process").spawn(process.execPath, [__filename, ...argv],
           { detached: true, stdio: "ignore", windowsHide: true }).unref();
         stop(0);
       }
     } catch (e) {
+      if (kills >= 3) reopen();
       warn(`Re-patch failed (${e.message}); will retry on the next check.`);
       changedAt = 0;
     } finally {
