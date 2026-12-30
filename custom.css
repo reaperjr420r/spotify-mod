@@ -1,0 +1,27 @@
+/* custom.css — optional extra CSS injected into Spotify by patch-spotify.js.
+   Edit freely, then re-run `node patch-spotify.js --css custom.css`.
+   In-app settings (accent, wallpaper, radius, mod toggles) live in mod.js and
+   are applied after this file, so they take precedence on overlapping rules. */
+
+:root {
+  --mod-accent: #a78bfa;
+}
+
+/* Rounded cards and artwork using stable data-testid selectors */
+[data-testid="card-click-handler"],
+[data-testid="playlist-image"],
+[data-testid="cover-art-image"] {
+  border-radius: 14px !important;
+}
+
+/* Subtle accent scrollbars */
+.os-scrollbar-handle {
+  background: var(--mod-accent) !important;
+  border-radius: 99px;
+}
+
+/* Hide upsell nags in builds that still show them */
+[data-testid="upgrade-button"],
+.upsell-button {
+  display: none !important;
+}
